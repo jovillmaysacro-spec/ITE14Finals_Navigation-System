@@ -30,9 +30,9 @@ typedef struct vertex
 
 typedef struct graph
 {
-    Vertex vertices[MAX_LOCATIONS]; //set 0
+    Vertex vertices[MAX_LOCATIONS];
     int capacity;
-    int     vCount;  /// number of vertices, set 0
+    int     vCount;  /// number of vertices,
     int     eCount;    /// number of edges
     int     directed;  /// 1 = directed, 0 = undirected
 
@@ -42,23 +42,23 @@ typedef struct graph
 
 
 //define the functions for the graph library
-Graph *createGraph(int v, int directed); //change int data type  into char type for building names
+Graph *createGraph(int v, int directed); 
 int addVertex(Graph *g, const char *name);
 int hasEdge(const Graph *g, int src, int dest);
 //Edge *createEdge(int dest, int weight);
-void addDirectedEdge(Graph *g, int src, int dest, int weight);
-void addEdge(Graph *g, int src, int dest, int weight);
+int addDirectedEdge(Graph *g, int src, int dest, int weight);
+int addEdge(Graph *g, int src, int dest, int weight);
 void dijkstra(Graph *g, int src); //Shortest path thing
 void bfs(Graph *g, int src);
 
 
 
 //int extractMin(Graph *g);
-//void resetTraversalState(GRAPH *g);
-void printPath(Graph *g, int v);
+//void resetTraversalState(Graph *g);
+void printPath(const Graph *g, int v);
 //void freeEdges(Edge *head);
 void freeGraph(Graph **g);
-void printGraph(Graph *g);
+void printGraph(const Graph *g);
 void removeEdge(Graph *g, int src, int dest);
 
 

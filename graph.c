@@ -1,12 +1,13 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "graph.h"
 
 // STRUCTURES
 
 //============CONSTRUCTORS==============//
 
-Edge *createEdge(int dest, int weight)
+static Edge *createEdge(int dest, int weight)
 {
     Edge *newEdge = (Edge *)malloc(sizeof(Edge));
     if (newEdge == NULL)
@@ -39,6 +40,9 @@ Graph *createGraph(int v, int directed)
         return NULL;
     }
 
+    g->capacity = v; //set capacity
+    g->vCount = 0;
+
     for (int i = 0; i < v; i++)
     {
         g->vertices[i].locationName[0] = '\0';
@@ -48,7 +52,7 @@ Graph *createGraph(int v, int directed)
         g->vertices[i].head = NULL;
     }
 
-    g->vCount = 0;
+ 
     g->eCount = 0;
     g->directed = directed ? 1 : 0;
 
@@ -56,6 +60,41 @@ Graph *createGraph(int v, int directed)
 }
 
 //======EDGES AND VERTEX RELATED FUNCTION======//
+int addVertex(Graph *g, const char *name)
+{
+    if (g == NULL || name == NULL || name[0] == '\0') {
+        return -1;
+    }
+
+    if (g->vCount >= g->capacity) {
+        printf("Warning: Graph location capacity reached.\n");
+        return -1;
+    }
+
+    for (int i = 0; i < g->vCount; i++) {
+        if (strcmp(g->vertices[i].locationName, name) == 0) {
+            printf("Warning: Location already exists.\n");
+            return -1;
+        }
+    }
+
+    int index = g->vCount;
+    Vertex *vertex = &g->vertices[index];
+
+    strncpy(vertex->locationName, name, MAX_NAME_LEN - 1);
+    vertex->locationName[MAX_NAME_LEN - 1] = '\0';
+    vertex->visited = 0;
+    vertex->dist = INF;
+    vertex->parent = -1;
+    vertex->head = NULL;
+
+    g->vCount++;
+    return index;
+}
+
+
+
+
 static int validVertex(const Graph *g, int index)
 {
     return g != NULL &&
@@ -63,59 +102,177 @@ static int validVertex(const Graph *g, int index)
            index < g->vCount;
 }
 
-void addEdge(Graph *g, int src, int dest, int weight)
-{
-    if (!validVertex(g, src) || !validVertex(g, dest))
-    {
-        return;
+
+int hasEdge(const Graph *g, int src, int dest){
+     if (!validVertex(g, src) || !validVertex(g, dest)) {
+        return 0;
     }
 
-    if (hasEdge(g, src, dest))
-    {
-        return;
-    }
+    Edge *edge = g->vertices[src].head;
 
-    addDirectedEdge(g, src, dest, weight);
-
-    if (!g->directed)
-    {
-        if (src != dest)
-        {
-            addDirectedEdge(g, dest, src, weight);
+    while (edge != NULL) {
+        if (edge->dest == dest) {
+            return 1;
         }
-        g->eCount++;
+
+        edge = edge->next;
     }
-    else
-    {
-        g->eCount++;
-    }
+
+    return 0;
 }
 
-void addDirectedEdge(Graph *g, int src, int dest, int weight)
+
+int addDirectedEdge(Graph *g, int src, int dest, int weight)
 {
-
-    if (!validVertex(g, src) || !validVertex(g, dest))
-    {
-        return;
+    if (g == NULL ||
+        !validVertex(g, src) ||
+        !validVertex(g, dest) ||
+        weight < 0 ||
+        hasEdge(g, src, dest)) {
+        return 0;
     }
 
-    if (hasEdge(g, src, dest))
-    {
-        return;
+    Edge *newEdge = createEdge(dest, weight);
+    if (newEdge == NULL) {
+        return 0;
     }
 
-    addDirectedEdge(g, src, dest, weight);
+    newEdge->next = g->vertices[src].head;
+    g->vertices[src].head = newEdge;
 
-    if (!g->directed)
-    {
-        if (src != dest)
-        {
-            addDirectedEdge(g, dest, src, weight);
+    return 1;
+}
+
+int addEdge(Graph *g, int src, int dest, int weight)
+{
+    if (g == NULL ||
+        !validVertex(g, src) ||
+        !validVertex(g, dest) ||
+        weight < 0 ||
+        hasEdge(g, src, dest)) {
+        return 0;
+    }
+
+    if (!addDirectedEdge(g, src, dest, weight)) {
+        return 0;
+    }
+
+    if (!g->directed && src != dest) {
+        if (!addDirectedEdge(g, dest, src, weight)) {
+            removeEdge(g, src, dest);
+            return 0;
         }
     }
 
     g->eCount++;
+    return 1;
 }
+
+
+
+
+
+//===HELPERS====///
+
+static void resetTraversalState(Graph *g)
+{
+    if (g == NULL)
+    {
+        return;
+    }
+
+    for (int i = 0; i < g->vCount; i++)
+    {
+        g->vertices[i].visited = 0;
+        g->vertices[i].dist = INF;
+        g->vertices[i].parent = -1;
+    }
+}
+
+static int extractMin(const Graph *g)
+{
+    int best = -1;
+
+    for (int i = 0; i < g->vCount; i++)
+    {
+        if (!g->vertices[i].visited &&
+            g->vertices[i].dist != INF &&
+            (best == -1 ||
+             g->vertices[i].dist < g->vertices[best].dist))
+        {
+            best = i;
+        }
+    }
+
+    return best;
+}
+
+void printPath(const Graph *g, int v)
+{
+    if (!validVertex(g, v)) {
+        printf("Invalid vertex.\n");
+        return;
+    }
+
+    if (g->vertices[v].parent == -1) {
+        printf("%d", v);
+
+        if (g->vertices[v].locationName[0] != '\0') {
+            printf(" [%s]", g->vertices[v].locationName);
+        }
+
+        return;
+    }
+
+    printPath(g, g->vertices[v].parent);
+
+    printf(" -> %d", v);
+
+    if (g->vertices[v].locationName[0] != '\0') {
+        printf(" [%s]", g->vertices[v].locationName);
+    }
+}   
+
+
+    void printGraph(const Graph *g){
+    if (g == NULL) {
+        printf("Graph is not initialized.\n");
+        return;
+    }
+
+    printf("\nGraph (%s), Locations: %d, Edges: %d\n",
+           g->directed ? "directed" : "undirected",
+           g->vCount,
+           g->eCount);
+
+    for (int i = 0; i < g->vCount; i++) {
+        printf("%d", i);
+
+        if (g->vertices[i].locationName[0] != '\0') {
+            printf(" [%s]", g->vertices[i].locationName);
+        }
+
+        printf(":");
+
+        Edge *edge = g->vertices[i].head;
+        while (edge != NULL) {
+            printf(" -> %d", edge->dest);
+
+            if (g->vertices[edge->dest].locationName[0] != '\0') {
+                printf(" [%s]",
+                       g->vertices[edge->dest].locationName);
+            }
+
+            printf("(%d)", edge->weight);
+            edge = edge->next;
+        }
+
+        printf("\n");
+    }
+ }
+
+
+
 
 //========CORE FEATURES===========//
 void dijkstra(Graph *g, int src)
@@ -165,11 +322,7 @@ void bfs(Graph *g, int src)
         return;
     }
 
-    for (int i = 0; i < g->vCount; i++) {
-        g->vertices[i].visited = 0;
-        g->vertices[i].dist = INF;
-        g->vertices[i].parent = -1;
-    }
+  resetTraversalState(g);
 
     int *queue = malloc((size_t)g->vCount * sizeof(*queue));
     if (queue == NULL) {
@@ -183,28 +336,10 @@ void bfs(Graph *g, int src)
     g->vertices[src].visited = 1;
     g->vertices[src].dist = 0;
     queue[rear++] = src;
-
-    printf("\nBFS traversal from %d", src);
-
-    if (g->vertices[src].locationName[0] != '\0') {
-        printf(" [%s]", g->vertices[src].locationName);
-    }
-
-    printf(": ");
+  
 
     while (front < rear) {
         int vertex = queue[front++];
-
-        printf("%d", vertex);
-
-        if (g->vertices[vertex].locationName[0] != '\0') {
-            printf(" [%s]", g->vertices[vertex].locationName);
-        }
-
-        if (front < rear) {
-            printf(" -> ");
-        }
-
         Edge *edge = g->vertices[vertex].head;
 
         while (edge != NULL) {
@@ -214,7 +349,7 @@ void bfs(Graph *g, int src)
                 !g->vertices[neighbor].visited) {
                 g->vertices[neighbor].visited = 1;
                 g->vertices[neighbor].dist =
-                    g->vertices[vertex].dist + 1;
+                g->vertices[vertex].dist + 1;
                 g->vertices[neighbor].parent = vertex;
                 queue[rear++] = neighbor;
             }
@@ -223,42 +358,91 @@ void bfs(Graph *g, int src)
         }
     }
 
-    printf("\n");
+
     free(queue);
 }
 
 
-//===HELPERS====///
 
-static void resetTraversalState(Graph *g)
+
+//====FREE MEMORY FUNCTIONS====//
+
+
+static void freeEdges(Edge *head)
 {
-    if (g == NULL)
-    {
+    while (head != NULL) {
+        Edge *next = head->next;
+        free(head);
+        head = next;
+    }
+}
+
+void freeGraph(Graph **g)
+{
+    if (g == NULL || *g == NULL) {
         return;
     }
 
-    for (int i = 0; i < g->vCount; i++)
-    {
-        g->vertices[i].visited = 0;
-        g->vertices[i].dist = INF;
-        g->vertices[i].parent = -1;
+    for (int i = 0; i < (*g)->vCount; i++) {
+        freeEdges((*g)->vertices[i].head);
+        (*g)->vertices[i].head = NULL;
     }
+
+    free(*g);
+    *g = NULL;
+
+   
 }
 
-static int extractMin(const Graph *g)
+//=====REMOVING======//
+
+static int removeDirectedEdge(Graph *g, int src, int dest)
 {
-    int best = -1;
-
-    for (int i = 0; i < g->vCount; i++)
-    {
-        if (!g->vertices[i].visited &&
-            g->vertices[i].dist != INF &&
-            (best == -1 ||
-             g->vertices[i].dist < g->vertices[best].dist))
-        {
-            best = i;
-        }
+    if (!validVertex(g, src) || !validVertex(g, dest)) {
+        return 0;
     }
 
-    return best;
+    Edge **edge = &g->vertices[src].head;
+
+    while (*edge != NULL) {
+        if ((*edge)->dest == dest) {
+            Edge *removed = *edge;
+            *edge = removed->next;
+            free(removed);
+            return 1;
+        }
+
+        edge = &(*edge)->next;
+    }
+
+    return 0;
 }
+
+void removeEdge(Graph *g, int src, int dest)
+{
+    if (!validVertex(g, src) || !validVertex(g, dest)) {
+        printf("Warning: Invalid vertices %d -> %d.\n", src, dest);
+        return;
+    }
+
+    int removed = removeDirectedEdge(g, src, dest);
+
+    if (!removed) {
+        printf("Warning: Edge %d -> %d not found.\n", src, dest);
+        return;
+    }
+
+    if (!g->directed && src != dest) {
+        removeDirectedEdge(g, dest, src);
+    }
+
+    if (g->eCount > 0) {
+        g->eCount--;
+    }
+}
+
+
+
+
+
+
