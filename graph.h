@@ -31,6 +31,7 @@ typedef struct vertex
 typedef struct graph
 {
     Vertex vertices[MAX_LOCATIONS]; //set 0
+    int capacity;
     int     vCount;  /// number of vertices, set 0
     int     eCount;    /// number of edges
     int     directed;  /// 1 = directed, 0 = undirected
@@ -43,6 +44,7 @@ typedef struct graph
 //define the functions for the graph library
 Graph *createGraph(int v, int directed); //change int data type  into char type for building names
 int addVertex(Graph *g, const char *name);
+int hasEdge(const Graph *g, int src, int dest);
 //Edge *createEdge(int dest, int weight);
 void addDirectedEdge(Graph *g, int src, int dest, int weight);
 void addEdge(Graph *g, int src, int dest, int weight);
