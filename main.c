@@ -5,7 +5,7 @@
 int main(){
 
 
-    printf("Hello Wor");
+    printf("Hello World");
 
     return 0;
 }
