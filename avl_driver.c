@@ -22,6 +22,7 @@
 #include <string.h>
 #include "graph.h"
 #include "avl.h"
+#include "avl.c"
 
 #define BIG 500
 

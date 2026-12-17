@@ -40,20 +40,8 @@ static NODE* createNode(const char *name, int vertexIndex){
 }
 
 
-//AVL Operations
-void freeAVL(AVL **tree) {
-     if ((*tree) == NULL) {
-        printf("\nThe AVL tree is now freed.\n");
-        return;
-    }
-    if (!isEmpty(*tree)) {
-        freeNodes((*tree)->root);
-        printf("\nThe AVL tree is now empty.\n");
-    }
-    free(*tree);
-    *tree = NULL;
-    printf("\nThe AVL tree is now freed.\n");
-}
+
+
 
 
 //=================AVL CALCULATIONS====================
@@ -86,6 +74,8 @@ static void updateHeight(NODE *node){
     }
 
 }
+
+
 
 
 //========ROTATIONS===========
@@ -126,24 +116,97 @@ return newRoot;
 
 }
 
+
+
+
+
+//=========NODE INSERTing 
+static NODE *insertNode(NODE *root, const char *name,
+int vertexIndex, int *inserted)
+{
+if (root == NULL) {
+NODE *newNode = createNode(name, vertexIndex);
+ if (newNode != NULL && inserted != NULL) {
+        *inserted = 1;
+    }
+
+    return newNode;
+}
+
+int comparison = strcmp(name, root->locationName);
+
+if (comparison < 0) {
+    root->left = insertNode(root->left, name,
+                            vertexIndex, inserted);
+} else if (comparison > 0) {
+    root->right = insertNode(root->right, name,
+                             vertexIndex, inserted);
+} else {
+    if (inserted != NULL) {
+        *inserted = 0;
+    }
+
+    printf("Warning: Duplicate location \"%s\" rejected.\n", name);
+    return root;
+}
+
+if (inserted == NULL || !*inserted) {
+    return root;
+}
+
+updateHeight(root);
+
+int balance = getBalance(root);
+
+// Left-left
+if (balance > 1 &&
+    strcmp(name, root->left->locationName) < 0) {
+    return rotateRight(root);
+}
+
+// Right-right
+if (balance < -1 &&
+    strcmp(name, root->right->locationName) > 0) {
+   return  rotateLeft(root);
+}
+
+// Left-right
+if (balance > 1 &&
+    strcmp(name, root->left->locationName) > 0) {
+    root->left = rotateLeft(root->left);
+    return rotateRight(root);
+}
+
+// Right-left
+if (balance < -1 &&
+    strcmp(name, root->right->locationName) < 0) {
+    root->right = rotateRight(root->right);
+     return rotateLeft(root);
+}
+
+return root;
+
+
+}
+
 //========AVL OPERATIONS===================
 
 
 int avlInsert(AVL *tree, const char *name, int vertexIndex)
 {
-    if (tree == NULL || name == NULL || name[0] == '\0') {
+     if (tree == NULL ||
+        name == NULL ||
+        name[0] == '\0' ||
+        vertexIndex < 0 ||
+        avlFind(tree, name) != -1) {
         return 0;
     }
 
-    if (avlFind(tree, name) != -1) {
-        return 0;
-    }
-
-    int inserted = 1;
+    int inserted = 0;
     tree->root = insertNode(tree->root, name,
                             vertexIndex, &inserted);
 
-    if (tree->root == NULL) {
+    if (!inserted) {
         return 0;
     }
 
@@ -332,4 +395,29 @@ int avlIsEmpty(const AVL *tree)
            tree->root == NULL ||
            tree->nodeCount == 0;
 }
+
+//===========memory management=========
+
+static void freeNodes(NODE *root)
+{
+if (root == NULL) {
+return;
+}
+freeNodes(root->left);
+freeNodes(root->right);
+free(root);
+}
+
+void freeAVL(AVL **tree)
+{
+    if (tree == NULL || *tree == NULL) {
+        return;
+    }
+
+    freeNodes((*tree)->root);
+    free(*tree);
+    *tree = NULL;
+}
+
+
 
