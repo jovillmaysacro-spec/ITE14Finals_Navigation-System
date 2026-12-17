@@ -59,32 +59,35 @@ void freeAVL(AVL **tree) {
 //=================AVL CALCULATIONS====================
 
 
-static int height() {
+static int nodeHeight(const NODE *node) {
 
 }
 
-static int maxHeight() {
+static int maxHeight(int leftHeight, int rightHeight) {
 
 
 }
 
-static 
+static void getBalance(const NODE *node){
 
 
+}
 
 
+static void updateHeight(NODE *node){
+
+}
 
 
+//========ROTATIONS===========
 
+static NODE *rotateLeft(NODE *x) {
 
+}
 
+static NODE *rotateRight(NODE *y){
 
-
-
-
-
-
-
+}
 
 //========AVL OPERATIONS===================
 

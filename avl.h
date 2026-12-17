@@ -8,8 +8,9 @@
 //structures
 typedef struct AVLNode {
     char locationName[AVL_MAX_NAME_LEN];
+    int vertexIndex;
     int height;                           /// height of the subtree rooted here
-    struct Node *left, *right, *parent;   /// parent enables upward traversal
+    struct AVLNode *left, *right;  
 } NODE;
 
 typedef struct AVL {
@@ -29,10 +30,6 @@ int avlContains(const AVL *tree, const char *name);
 void printAVL(const AVL *tree);
 int avlGetNodeCount(const AVL *tree);
 int avlIsEmpty(const AVL *tree);
-
-
-
-
 
 
 
