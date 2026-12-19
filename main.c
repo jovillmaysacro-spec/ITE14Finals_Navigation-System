@@ -3,8 +3,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <limits.h>
 
 #include "graph.c"
+#include "heap.c"
 #include "avl.c"
 #include "stack.c"
 #include "fileio.c"
@@ -49,7 +51,10 @@ int readNumber(const char *prompt)
             end++;
         }
 
-        if (input[0] != '\0' && *end == '\0')
+        if (end != input &&
+            *end == '\0' &&
+            value >= INT_MIN &&
+            value <= INT_MAX)
         {
             return (int)value;
         }
@@ -769,6 +774,75 @@ void planCampusTour(Graph *graph)
 }
 
 // ==========================================
+// OPTION 9: RANK DESTINATIONS BY ESTIMATED TIME
+// ==========================================
+
+void rankDestinationsByTime(Graph *graph)
+{
+    char code[30];
+
+    readLine("\nEnter starting location code: ",
+             code, sizeof(code));
+
+    int source = findLocationByCode(graph, code);
+
+    if (source == -1)
+    {
+        printf("Location not found.\n");
+        return;
+    }
+
+    if (!dijkstraByTime(graph, source))
+    {
+        printf("Unable to calculate estimated travel times.\n");
+        return;
+    }
+
+    MinHeap ranked;
+    minHeapInit(&ranked);
+
+    for (int i = 0; i < graph->vCount; i++)
+    {
+        if (i != source && graph->vertices[i].dist != INF &&
+            !minHeapPush(&ranked, graph->vertices[i].dist, i))
+        {
+            minHeapDestroy(&ranked);
+            printf("Unable to rank destinations: heap allocation failed.\n");
+            return;
+        }
+    }
+
+    printf("\n========== DESTINATIONS BY ESTIMATED TIME ==========\n");
+    printf("Starting point: %s\n\n",
+           graph->vertices[source].locationName);
+
+    if (minHeapIsEmpty(&ranked))
+    {
+        printf("No reachable destinations with time estimates. "
+               "Add paths first.\n");
+        minHeapDestroy(&ranked);
+        return;
+    }
+
+    HeapItem item;
+    int rank = 1;
+    while (minHeapPop(&ranked, &item))
+    {
+        char locationCode[10];
+        generateCode(item.value, locationCode);
+
+        printf("%d. %-8s | %-30s | %d minutes\n",
+               rank++,
+               locationCode,
+               graph->vertices[item.value].locationName,
+               item.priority);
+    }
+
+    minHeapDestroy(&ranked);
+    printf("=====================================================\n");
+}
+
+// ==========================================
 // OPTION 7: SEARCH HISTORY
 // ==========================================
 
@@ -886,13 +960,23 @@ void addNewPath(Graph *graph)
         return;
     }
 
-    if (addEdge(graph, source, destination, distance))
+    int estimatedTime = readNumber("Enter estimated travel time in minutes: ");
+
+    if (estimatedTime <= 0 || estimatedTime >= INF)
+    {
+        printf("Estimated travel time must be between 1 and %d minutes.\n",
+               INF - 1);
+        return;
+    }
+
+    if (addEdgeWithTime(graph, source, destination, distance, estimatedTime))
     {
         printf("\nPath successfully added!\n");
         printf("%s -> %s\n",
                graph->vertices[source].locationName,
                graph->vertices[destination].locationName);
         printf("Distance: %d meters\n", distance);
+        printf("Estimated time: %d minutes\n", estimatedTime);
     }
     else
     {
@@ -987,7 +1071,8 @@ int main(void)
         printf("6. Rank destinations by distance\n");
         printf("7. View search history\n");
         printf("8. Add location or path\n");
-        printf("9. Plan campus tour by available time\n");
+        printf("9. Rank destinations by estimated time\n");
+        printf("10. Plan campus tour by available time\n");
         printf("0. Save and exit\n");
         printf("=======================================\n");
 
@@ -1028,6 +1113,10 @@ int main(void)
                 break;
 
             case 9:
+                rankDestinationsByTime(campus);
+                break;
+
+            case 10:
                 planCampusTour(campus);
                 break;
 

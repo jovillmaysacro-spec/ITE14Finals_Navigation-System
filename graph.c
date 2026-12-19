@@ -2,12 +2,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include "graph.h"
+#include "heap.h"
 
 // STRUCTURES
 
 //============CONSTRUCTORS==============//
 
-static Edge *createEdge(int dest, int weight)
+static Edge *createEdge(int dest, int distance, int estimatedTimeMinutes)
 {
     Edge *newEdge = (Edge *)malloc(sizeof(Edge));
     if (newEdge == NULL)
@@ -17,7 +18,8 @@ static Edge *createEdge(int dest, int weight)
     }
 
     newEdge->dest = dest;
-    newEdge->weight = weight;
+    newEdge->weight = distance;
+    newEdge->estimatedTimeMinutes = estimatedTimeMinutes;
     newEdge->next = NULL;
     return newEdge;
 }
@@ -122,17 +124,20 @@ int hasEdge(const Graph *g, int src, int dest){
 }
 
 
-int addDirectedEdge(Graph *g, int src, int dest, int weight)
+int addDirectedEdgeWithTime(Graph *g, int src, int dest, int distance,
+                            int estimatedTimeMinutes)
 {
     if (g == NULL ||
         !validVertex(g, src) ||
         !validVertex(g, dest) ||
-        weight < 0 ||
+        distance < 0 ||
+        estimatedTimeMinutes <= 0 ||
+        estimatedTimeMinutes >= INF ||
         hasEdge(g, src, dest)) {
         return 0;
     }
 
-    Edge *newEdge = createEdge(dest, weight);
+    Edge *newEdge = createEdge(dest, distance, estimatedTimeMinutes);
     if (newEdge == NULL) {
         return 0;
     }
@@ -143,7 +148,7 @@ int addDirectedEdge(Graph *g, int src, int dest, int weight)
     return 1;
 }
 
-int addEdge(Graph *g, int src, int dest, int weight)
+int addDirectedEdge(Graph *g, int src, int dest, int weight)
 {
     if (g == NULL ||
         !validVertex(g, src) ||
@@ -153,15 +158,87 @@ int addEdge(Graph *g, int src, int dest, int weight)
         return 0;
     }
 
-    if (!addDirectedEdge(g, src, dest, weight)) {
+    Edge *newEdge = createEdge(dest, weight, 0);
+    if (newEdge == NULL) {
         return 0;
     }
 
+    newEdge->next = g->vertices[src].head;
+    g->vertices[src].head = newEdge;
+    return 1;
+}
+
+int addEdgeWithTime(Graph *g, int src, int dest, int distance,
+                    int estimatedTimeMinutes)
+{
+    if (g == NULL ||
+        !validVertex(g, src) ||
+        !validVertex(g, dest) ||
+        distance < 0 ||
+        estimatedTimeMinutes <= 0 ||
+        estimatedTimeMinutes >= INF ||
+        hasEdge(g, src, dest) ||
+        (!g->directed && src != dest && hasEdge(g, dest, src))) {
+        return 0;
+    }
+
+    Edge *forward = createEdge(dest, distance, estimatedTimeMinutes);
+    if (forward == NULL) {
+        return 0;
+    }
+
+    Edge *reverse = NULL;
     if (!g->directed && src != dest) {
-        if (!addDirectedEdge(g, dest, src, weight)) {
-            removeEdge(g, src, dest);
+        reverse = createEdge(src, distance, estimatedTimeMinutes);
+        if (reverse == NULL) {
+            free(forward);
             return 0;
         }
+    }
+
+    forward->next = g->vertices[src].head;
+    g->vertices[src].head = forward;
+
+    if (reverse != NULL) {
+        reverse->next = g->vertices[dest].head;
+        g->vertices[dest].head = reverse;
+    }
+
+    g->eCount++;
+    return 1;
+}
+
+int addEdge(Graph *g, int src, int dest, int weight)
+{
+    if (g == NULL ||
+        !validVertex(g, src) ||
+        !validVertex(g, dest) ||
+        weight < 0 ||
+        hasEdge(g, src, dest) ||
+        (!g->directed && src != dest && hasEdge(g, dest, src))) {
+        return 0;
+    }
+
+    Edge *forward = createEdge(dest, weight, 0);
+    if (forward == NULL) {
+        return 0;
+    }
+
+    Edge *reverse = NULL;
+    if (!g->directed && src != dest) {
+        reverse = createEdge(src, weight, 0);
+        if (reverse == NULL) {
+            free(forward);
+            return 0;
+        }
+    }
+
+    forward->next = g->vertices[src].head;
+    g->vertices[src].head = forward;
+
+    if (reverse != NULL) {
+        reverse->next = g->vertices[dest].head;
+        g->vertices[dest].head = reverse;
     }
 
     g->eCount++;
@@ -264,6 +341,9 @@ void printPath(const Graph *g, int v)
             }
 
             printf("(%d)", edge->weight);
+            if (edge->estimatedTimeMinutes > 0) {
+                printf(" [%d min]", edge->estimatedTimeMinutes);
+            }
             edge = edge->next;
         }
 
@@ -312,6 +392,65 @@ void dijkstra(Graph *g, int src)
             edge = edge->next;
         }
     }
+}
+
+int dijkstraByTime(Graph *g, int src)
+{
+    if (!validVertex(g, src))
+    {
+        return 0;
+    }
+
+    resetTraversalState(g);
+    g->vertices[src].dist = 0;
+
+    MinHeap heap;
+    minHeapInit(&heap);
+    if (!minHeapPush(&heap, 0, src))
+    {
+        minHeapDestroy(&heap);
+        resetTraversalState(g);
+        return 0;
+    }
+
+    HeapItem item;
+    while (minHeapPop(&heap, &item))
+    {
+        int vertex = item.value;
+        if (item.priority != g->vertices[vertex].dist ||
+            g->vertices[vertex].visited)
+        {
+            continue;
+        }
+
+        g->vertices[vertex].visited = 1;
+        Edge *edge = g->vertices[vertex].head;
+
+        while (edge != NULL)
+        {
+            int time = edge->estimatedTimeMinutes;
+            if (time > 0 && g->vertices[vertex].dist < INF - time)
+            {
+                int newTime = g->vertices[vertex].dist + time;
+                if (newTime < g->vertices[edge->dest].dist)
+                {
+                    g->vertices[edge->dest].dist = newTime;
+                    g->vertices[edge->dest].parent = vertex;
+                    if (!minHeapPush(&heap, newTime, edge->dest))
+                    {
+                        minHeapDestroy(&heap);
+                        resetTraversalState(g);
+                        return 0;
+                    }
+                }
+            }
+
+            edge = edge->next;
+        }
+    }
+
+    minHeapDestroy(&heap);
+    return 1;
 }
 
 

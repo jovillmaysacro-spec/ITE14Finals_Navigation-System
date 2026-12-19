@@ -1,7 +1,7 @@
 /*
  * graph_driver.c - quick test driver for graph.c / graph.h
  *
- * Build:  gcc -Wall -Wextra -g graph_driver.c graph.c -o graph_driver
+ * Build:  gcc -Wall -Wextra -g graph_driver.c graph.c heap.c -o graph_driver
  * Run:    ./graph_driver
  * Leaks:  valgrind --leak-check=full ./graph_driver
  *

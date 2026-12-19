@@ -12,7 +12,8 @@
 typedef struct edge 
 {
     int   dest;        /// destination vertex index
-    int   weight;      /// edge weight
+    int   weight;      /// distance in meters
+    int   estimatedTimeMinutes; /// estimated traversal time; zero means unspecified
     struct edge *next; /// next edge in this vertex's list  
 
 }Edge;
@@ -48,7 +49,14 @@ int hasEdge(const Graph *g, int src, int dest);
 //Edge *createEdge(int dest, int weight);
 int addDirectedEdge(Graph *g, int src, int dest, int weight);
 int addEdge(Graph *g, int src, int dest, int weight);
+/* Estimated edge times are positive whole minutes; distance remains meters. */
+int addDirectedEdgeWithTime(Graph *g, int src, int dest, int distance,
+                            int estimatedTimeMinutes);
+int addEdgeWithTime(Graph *g, int src, int dest, int distance,
+                    int estimatedTimeMinutes);
 void dijkstra(Graph *g, int src); //Shortest path thing
+/* Stores shortest estimated minutes in dist and predecessors in parent. */
+int dijkstraByTime(Graph *g, int src);
 void bfs(Graph *g, int src);
 
 
