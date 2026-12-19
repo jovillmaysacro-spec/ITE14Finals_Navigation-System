@@ -3,6 +3,13 @@
 
 #include <stddef.h>
 
+//function definition of heap
+/*function of heap in this project: 
+ to manage  locations by shortest 
+ estimated time
+*/
+
+
 typedef struct heap_item
 {
     int priority;
