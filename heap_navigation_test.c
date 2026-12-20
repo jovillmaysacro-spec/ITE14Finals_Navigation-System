@@ -4,6 +4,8 @@
 #include "graph.h"
 #include "heap.h"
 
+#include "heap.c"
+
 static void testHeapOrdering(void)
 {
     MinHeap heap;
