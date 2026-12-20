@@ -4,6 +4,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <limits.h>
+#include <time.h>
 
 #include "graph.c"
 #include "heap.c"
@@ -16,6 +17,7 @@
 #define MAX_TOUR_DESTINATIONS 20
 
 #define HISTORY_FILE "search_history.txt"
+
 
 // ==========================================
 // INPUT HELPERS
@@ -386,7 +388,7 @@ int getRouteLocations(Graph *graph, int *source, int *destination)
 // ==========================================
 // OPTION 4: FEWEST STOPS (BFS)
 // ==========================================
-
+   
 void findFewestStops(Graph *graph, SearchStack *history)
 {
     int source, destination;
@@ -1028,6 +1030,7 @@ void addLocationOrPath(Graph *graph, AVL *tree)
 
 int main(void)
 {
+    clock_t time_req;
     Graph *campus = createGraph(MAX_LOCATIONS, 0);
     AVL *locationTree = createAVL();
 

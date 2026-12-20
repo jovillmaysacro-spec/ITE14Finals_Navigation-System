@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+
 #include "graph.h"
 #include "heap.h"
 
@@ -23,7 +25,6 @@ static Edge *createEdge(int dest, int distance, int estimatedTimeMinutes)
     newEdge->next = NULL;
     return newEdge;
 }
-
 
 
 Graph *createGraph(int v, int directed)
