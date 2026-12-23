@@ -46,13 +46,6 @@ gcc -std=c11 -Wall -Wextra -Werror -I. \
 /tmp/heap_navigation_test
 ```
 
-#### Needed Graph Function for the Project
-
-- **Structs:** `EDGE`, `VERTEX`, `GRAPH`.
-- **Setup:** `createGraph`, `createEdge`, `addDirectedEdge`, `addEdge`, `validVertex`.
-- **Core feature:** `dijkstra`, `extractMin`, `resetTraversalState`, `printPath`.
-- **Cleanup:** `freeGraph`, `freeEdges`.
-
 
 
 
