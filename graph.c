@@ -6,6 +6,19 @@
 #include "graph.h"
 #include "heap.h"
 
+/* Counters are inactive unless the benchmark reads/resets them. */
+static GraphBenchmarkStats benchmarkStats;
+
+void resetGraphBenchmarkStats(void)
+{
+    memset(&benchmarkStats, 0, sizeof(benchmarkStats));
+}
+
+GraphBenchmarkStats getGraphBenchmarkStats(void)
+{
+    return benchmarkStats;
+}
+
 // STRUCTURES
 
 //============CONSTRUCTORS==============//
@@ -55,7 +68,7 @@ Graph *createGraph(int v, int directed)
         g->vertices[i].head = NULL;
     }
 
- 
+
     g->eCount = 0;
     g->directed = directed ? 1 : 0;
 
@@ -273,6 +286,7 @@ static int extractMin(const Graph *g)
 
     for (int i = 0; i < g->vCount; i++)
     {
+        benchmarkStats.distanceVertexScans++;
         if (!g->vertices[i].visited &&
             g->vertices[i].dist != INF &&
             (best == -1 ||
@@ -309,7 +323,7 @@ void printPath(const Graph *g, int v)
     if (g->vertices[v].locationName[0] != '\0') {
         printf(" [%s]", g->vertices[v].locationName);
     }
-}   
+}
 
 
     void printGraph(const Graph *g){
@@ -381,6 +395,7 @@ void dijkstra(Graph *g, int src)
 
         while (edge != NULL)
         {
+            benchmarkStats.distanceEdgeExaminations++;
             int newDistance = g->vertices[v].dist + edge->weight;
 
             if (newDistance >= 0 &&
@@ -414,9 +429,11 @@ int dijkstraByTime(Graph *g, int src)
         return 0;
     }
 
+    benchmarkStats.heapPushes++;
     HeapItem item;
     while (minHeapPop(&heap, &item))
     {
+        benchmarkStats.heapPops++;
         int vertex = item.value;
         if (item.priority != g->vertices[vertex].dist ||
             g->vertices[vertex].visited)
@@ -429,6 +446,7 @@ int dijkstraByTime(Graph *g, int src)
 
         while (edge != NULL)
         {
+            benchmarkStats.timeEdgeExaminations++;
             int time = edge->estimatedTimeMinutes;
             if (time > 0 && g->vertices[vertex].dist < INF - time)
             {
@@ -443,6 +461,7 @@ int dijkstraByTime(Graph *g, int src)
                         resetTraversalState(g);
                         return 0;
                     }
+                    benchmarkStats.heapPushes++;
                 }
             }
 
@@ -476,7 +495,7 @@ void bfs(Graph *g, int src)
     g->vertices[src].visited = 1;
     g->vertices[src].dist = 0;
     queue[rear++] = src;
-  
+
 
     while (front < rear) {
         int vertex = queue[front++];
@@ -531,7 +550,7 @@ void freeGraph(Graph **g)
     free(*g);
     *g = NULL;
 
-   
+
 }
 
 //=====REMOVING======//
@@ -580,9 +599,3 @@ void removeEdge(Graph *g, int src, int dest)
         g->eCount--;
     }
 }
-
-
-
-
-
-
