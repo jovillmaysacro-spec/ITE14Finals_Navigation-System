@@ -1,13 +1,19 @@
 #include <assert.h>
 #include <stdio.h>
+#include <time.h>
 
+#include "graph.c"
+#include "heap.c"
 #include "graph.h"
 #include "heap.h"
 
-#include "heap.c"
 
 static void testHeapOrdering(void)
 {
+
+
+
+
     MinHeap heap;
     minHeapInit(&heap);
     assert(minHeapIsEmpty(&heap));
@@ -94,9 +100,34 @@ static void testDirectedTimeEdges(void)
 
 int main(void)
 {
+
+    
+    
     testHeapOrdering();
+    
+
+
+
+    clock_t start = clock();
     testShortestTimeRankingPreservesDistance();
+    clock_t end = clock();
+
+        if (start == (clock_t)-1 || end == (clock_t)-1) {
+    printf("Could not measure elapsed time.\n");
+} else {
+    double seconds = (double)(end - start) / CLOCKS_PER_SEC;
+    printf("Shortest Time Ranking Preserve Distance: %.6f seconds\n", seconds);
+}
+
+
+
+
     testDirectedTimeEdges();
     puts("Heap and navigation tests passed.");
+    //elapsed time test
+
+
+
+
     return 0;
 }
